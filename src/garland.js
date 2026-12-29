@@ -174,9 +174,23 @@ export function createGarland(canvas, { sources, reduced, ground, wait = 0, free
   let spin = 0, speed = reduced ? 0 : 0.075, drag = 0, progress = 0, eased = 0;
   let px = 0, py = 0, cx = 0, cy = 0, w = 1, h = 1;
 
+  // Slower phones get a lighter picture instead of a slower one.
+  let quality = 1, slow = 0, frames = 0;
+  function pace(ms) {
+    if (clock < 2 || ms > 250) return;
+    slow += ms; frames++;
+    if (frames < 50) return;
+    if (slow / frames > 23 && quality > 0.5) {
+      quality *= 0.78;
+      if (quality < 0.7) { petals.count = LOOSE >> 1; motes.visible = false; }
+      resize();
+    }
+    slow = 0; frames = 0;
+  }
+
   function resize() {
     w = canvas.clientWidth || 1; h = canvas.clientHeight || 1;
-    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, w < 800 ? 1.5 : 1.75));
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, w < 800 ? 1.5 : 1.75) * quality);
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     fit();
@@ -213,6 +227,7 @@ export function createGarland(canvas, { sources, reduced, ground, wait = 0, free
   }
 
   function frame(now) {
+    pace(now - last);
     const dt = Math.min(0.05, (now - last) / 1000 || 0);
     last = now; clock += dt;
     eased += (progress - eased) * (reduced ? 1 : Math.min(1, dt * 5));
@@ -265,6 +280,11 @@ export function createGarland(canvas, { sources, reduced, ground, wait = 0, free
   canvas.addEventListener('pointerup', drop);
   canvas.addEventListener('pointercancel', drop);
   if (!reduced) addEventListener('pointermove', (e) => { px = (e.clientX / innerWidth) * 2 - 1; py = 1 - (e.clientY / innerHeight) * 2; }, { passive: true });
+
+  // Android phones: the garland leans as the phone is tilted (iPhones ask permission for this, so they are left alone).
+  if (!reduced && matchMedia('(pointer: coarse)').matches && typeof DeviceOrientationEvent !== 'undefined' && !DeviceOrientationEvent.requestPermission) {
+    addEventListener('deviceorientation', (e) => { if (e.gamma === null) return; px = MathUtils.clamp(e.gamma / 28, -1, 1); py = MathUtils.clamp((45 - e.beta) / 35, -1, 1); }, { passive: true });
+  }
 
   new ResizeObserver(resize).observe(canvas);
   resize();

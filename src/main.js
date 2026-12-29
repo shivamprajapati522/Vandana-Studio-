@@ -53,6 +53,21 @@ function fitName() {
 fitName();
 document.fonts?.ready.then(fitName);
 
+/* ---------- one-tap questions ---------- */
+const TOPIC = { prewedding: 'a pre-wedding shoot', engagement: 'our engagement', mehndi: 'our mehndi', haldi: 'our haldi', bride: 'bridal portraits', wedding: 'our wedding', reception: 'our reception', birthday: 'a birthday', anniversary: 'an anniversary' };
+const longDate = (d) => new Date(`${d}T00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
+const isoToday = (() => { const t = new Date(); return new Date(t - t.getTimezoneOffset() * 60000).toISOString().slice(0, 10); })();
+$$('[data-ask]').forEach((a) => { a.href = wa(`Hello ${S.name}! I would like to ask about photographs for ${TOPIC[a.dataset.ask]}. Are you free, and what would it cost?`); a.target = '_blank'; a.rel = 'noopener'; });
+$('[data-when]').elements.date.min = isoToday;
+$('[data-when]').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const d = e.target.elements.date.value;
+  if (!d) { lenis ? lenis.scrollTo('#book') : $('#book').scrollIntoView(); return; }
+  const f = $('[data-form]');
+  f.elements.date.value = d; f.dispatchEvent(new Event('input'));
+  window.open(wa(`Hello ${S.name}! Are you free on ${longDate(d)}? I would like to ask about photography.`), '_blank', 'noopener');
+});
+
 /* ---------- slow, weighted scrolling ---------- */
 const lenis = reduced ? null : new Lenis({ autoRaf: true, lerp: 0.085, anchors: true });
 
@@ -65,8 +80,20 @@ const io = new IntersectionObserver((entries) => {
     io.unobserve(e.target);
   }
 }, { rootMargin: '0px 0px -8% 0px', threshold: 0 });
-$$('h2[data-r]').forEach((h) => { const s = document.createElement('span'); s.append(...h.childNodes); h.append(s); });
-$$('[data-r]').forEach((el) => io.observe(el));
+$$('.lead[data-r]').forEach((p) => {
+  const words = p.textContent.trim().split(/\s+/);
+  p.textContent = '';
+  words.forEach((w, k) => { const s = document.createElement('span'); s.className = 'w'; s.style.setProperty('--k', k); s.textContent = w; p.append(s, ' '); });
+});
+{
+  const el = $('[data-fit]'), whole = document.createElement('span');
+  whole.className = 'sr'; whole.textContent = S.name;
+  el.textContent = ''; el.append(whole);
+  [...S.name].forEach((c, k) => { const i = document.createElement('i'); i.setAttribute('aria-hidden', 'true'); i.style.setProperty('--k', k); i.textContent = c === ' ' ? '\u00a0' : c; el.append(i); });
+  io.observe(el);
+}
+$$('h2[data-r], .hal h2').forEach((h) => { const s = document.createElement('span'); s.append(...h.childNodes); h.append(s); });
+$$('[data-r], .hal h2').forEach((el) => io.observe(el));
 
 /* ---------- hero garland ---------- */
 let garland = null;
@@ -79,7 +106,7 @@ async function startGarland() {
     from = (id) => window.RING_TEX[id];
   }
   document.documentElement.classList.add('gl');
-  garland = createGarland(canvas, { sources: RING.map(from), reduced, ground: '#120c0d', wait: reduced || document.documentElement.classList.contains('seen') ? 0 : 1.2, free: () => (heroCopy.offsetTop + $('h1').offsetTop) / canvas.clientHeight });
+  garland = createGarland(canvas, { sources: RING.map(from), reduced, ground: '#120c0d', wait: reduced || document.documentElement.classList.contains('seen') ? 0 : 1.2, free: () => (heroCopy.offsetTop + Math.min($('h1').offsetTop, $('.hero__side').offsetTop)) / canvas.clientHeight });
   document.fonts?.ready.then(garland.refit);
   new IntersectionObserver(([e]) => garland.run(e.isIntersecting)).observe(canvas);
   update();
@@ -88,6 +115,8 @@ async function startGarland() {
 /* ---------- scroll scenes ---------- */
 const heroCopy = $('[data-hero-copy]'), heroInside = $('[data-hero-inside]');
 const halText = $('[data-hal-text]'), halPhoto = $('[data-hal-photo]'), halCap = $('[data-hal-cap]');
+const gateArch = $('[data-gate-arch]'), gatePhoto = $('[data-gate-photo]'), gateA = $('[data-gate-a]'), gateB = $('[data-gate-b]'), gateCap = $('[data-gate-cap]');
+const ringLine = $('[data-ring]');
 const petals = particleField($('[data-petals]'), 'petals');
 let rained = false;
 
@@ -123,6 +152,19 @@ const scenes = {
     const p = clamp((c.bottom - n.top) / c.height);
     el.firstElementChild.style.transform = p ? `rotateX(${p * 16}deg) scale(${1 - p * 0.1})` : '';
   },
+  gate(el, r, vh) {
+    const p = clamp(-r.top / (r.height - vh || 1)), near = span(vh - r.top, vh * 0.35, vh * 1.15);
+    const go = span(p, 0.1, 0.84), away = soft(span(p, 0.06, 0.34)), cap = soft(span(p, 0.82, 0.96));
+    gateArch.style.setProperty('--draw', 1 - soft(near));
+    gateArch.style.transform = `translate(-50%,-50%) scale(${1 + 11 * go * go * go})`;
+    gateArch.style.visibility = go === 1 ? 'hidden' : '';
+    gatePhoto.style.transform = `scale(${1.12 - 0.12 * soft(go)})`;
+    const small = phone.matches;
+    gateA.style.opacity = gateB.style.opacity = (1 - away) * soft(near);
+    gateA.style.transform = small ? `translateY(${-away * 60}px)` : `translate(${-away * 90}px,-50%)`;
+    gateB.style.transform = small ? `translateY(${away * 60}px)` : `translate(${away * 90}px,-50%)`;
+    gateCap.style.transform = `translateY(${(1 - cap) * 101}%)`;
+  },
   haldi(el, _r, vh) {
     const r = halPin.getBoundingClientRect();
     const p = clamp(-r.top / (r.height - vh || 1));
@@ -154,6 +196,7 @@ function update() {
   if (Math.abs(y - lastY) > 6) { bar.classList.toggle('is-away', y > lastY && y > vh * 0.4); lastY = y; }
   const b = book.getBoundingClientRect();
   dock.classList.toggle('is-on', (!phone.matches || y > vh * 1.6) && b.top > vh * 0.8);
+  ringLine.style.strokeDashoffset = 1 - clamp(y / (document.documentElement.scrollHeight - vh || 1));
   if (reduced) return;
   const seen = (r) => r.bottom > -200 && r.top < vh + 200;
   for (const el of live) { const r = el.getBoundingClientRect(); if (seen(r)) scenes[el.dataset.scene](el, r, vh); }
@@ -213,16 +256,29 @@ if (!reduced) {
     });
     raf = Math.abs(to - at) > 0.001 ? requestAnimationFrame(draw) : 0;
   };
+  let mine = false;
   const go = (n) => { to = clamp(n, 0, cards.length - 1); if (!raf) raf = requestAnimationFrame(draw); };
-  flow.addEventListener('pointerdown', (e) => { held = e.clientX; startTo = to; flow.setPointerCapture(e.pointerId); flow.classList.add('is-held'); });
+  flow.addEventListener('pointerdown', (e) => { mine = true; held = e.clientX; startTo = to; flow.setPointerCapture(e.pointerId); flow.classList.add('is-held'); });
   flow.addEventListener('pointermove', (e) => { if (held !== null) go(startTo - (e.clientX - held) / (cards[0].offsetWidth * 0.72)); });
   const drop = () => { if (held === null) return; held = null; flow.classList.remove('is-held'); go(Math.round(to)); };
   flow.addEventListener('pointerup', drop);
   flow.addEventListener('pointercancel', drop);
-  flow.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') go(Math.round(to) + 1); if (e.key === 'ArrowLeft') go(Math.round(to) - 1); });
+  flow.addEventListener('keydown', (e) => { mine = true; if (e.key === 'ArrowRight') go(Math.round(to) + 1); if (e.key === 'ArrowLeft') go(Math.round(to) - 1); });
+  if (!reduced) {
+    let inView = false, over = false, way = 1;
+    new IntersectionObserver(([e]) => { inView = e.isIntersecting; }, { threshold: 0.5 }).observe(flow);
+    flow.addEventListener('pointerenter', (e) => { over = e.pointerType === 'mouse'; });
+    flow.addEventListener('pointerleave', () => { over = false; });
+    setInterval(() => {
+      if (mine || over || !inView || document.hidden) return;
+      const n = Math.round(to);
+      if (n + way < 0 || n + way >= cards.length) way = -way;
+      go(n + way);
+    }, 3800);
+  }
   const step = (n) => go(Math.round(to) + n < 0 ? cards.length - 1 : (Math.round(to) + n) % cards.length);
-  $('[data-flow-prev]').addEventListener('click', () => step(-1));
-  $('[data-flow-next]').addEventListener('click', () => step(1));
+  $('[data-flow-prev]').addEventListener('click', () => { mine = true; step(-1); });
+  $('[data-flow-next]').addEventListener('click', () => { mine = true; step(1); });
   new IntersectionObserver(([e], ob) => { if (e.isIntersecting) { go(4); ob.disconnect(); } }, { threshold: 0.35 }).observe(flow);
   addEventListener('resize', () => { if (!raf) raf = requestAnimationFrame(draw); });
   draw();
@@ -232,6 +288,7 @@ if (!reduced) {
 {
   const run = $('.strip__run');
   if (!reduced) $$('img', run).forEach((i) => { const c = i.cloneNode(); c.alt = ''; c.setAttribute('aria-hidden', 'true'); run.append(c); });
+  lenis?.on('scroll', ({ velocity }) => { const a = run.getAnimations()[0]; if (a) a.playbackRate += (1 + Math.min(7, Math.abs(velocity) * 0.22) - a.playbackRate) * 0.12; });
 }
 
 /* ---------- a gold cursor that says what a picture does ---------- */
@@ -289,6 +346,7 @@ function deal(count) {
     const k = heights.indexOf(Math.min(...heights));
     heights[k] += p.h / p.w;
     cols[k].append(b);
+    io.observe(b);
   });
   shown = Math.min(current.length, shown + count);
   more.hidden = shown >= current.length;
@@ -318,6 +376,24 @@ if (matchMedia('(hover: hover)').matches && !reduced) {
   grid.addEventListener('pointerout', (e) => { const b = e.target.closest('.shot'); if (b && !b.contains(e.relatedTarget)) { b.style.removeProperty('--rx'); b.style.removeProperty('--ry'); } });
 }
 
+/* ---------- phone menu ---------- */
+{
+  const menu = $('[data-menu]'), shut = () => menu.close();
+  $('[data-menu-open]').addEventListener('click', () => { lenis?.stop(); menu.showModal(); });
+  $('[data-menu-close]').addEventListener('click', shut);
+  $$('a', menu).forEach((a) => a.addEventListener('click', () => { shut(); lenis?.start(); }));
+  menu.addEventListener('close', () => lenis?.start());
+  matchMedia('(min-width: 801px)').addEventListener('change', (e) => { if (e.matches && menu.open) shut(); });
+}
+
+/* ---------- buttons lean towards the pointer ---------- */
+if (matchMedia('(hover: hover) and (pointer: fine)').matches && !reduced) {
+  $$('.button').forEach((b) => {
+    b.addEventListener('pointermove', (e) => { const r = b.getBoundingClientRect(); b.style.translate = `${(e.clientX - r.left - r.width / 2) * 0.16}px ${(e.clientY - r.top - r.height / 2) * 0.24}px`; });
+    b.addEventListener('pointerleave', () => { b.style.translate = ''; });
+  });
+}
+
 /* ---------- lightbox ---------- */
 const box = $('[data-box]'), boxImg = $('[data-box-img]'), boxCap = $('[data-box-cap]');
 let open = 0;
@@ -327,12 +403,14 @@ function show(i) {
   const img = boxImg.cloneNode();
   img.src = `img/${p.id}-l.webp`; img.alt = `${NAMES[p.cat]} photograph`;
   $('img', box).replaceWith(img);
+  $('[data-box-ask]').href = wa(`Hello ${S.name}! I saw your ${NAMES[p.cat].toLowerCase()} photographs and would like some like them. Are you free, and what would it cost?`);
   boxCap.textContent = `${NAMES[p.cat]}, ${open + 1} of ${current.length}`;
   new Image().src = `img/${current[(open + 1) % current.length].id}-l.webp`;
 }
 function openBox(i) { show(i); lenis?.stop(); box.showModal(); document.documentElement.style.overflow = 'hidden'; }
 $('[data-box-prev]').addEventListener('click', () => show(open - 1));
 $('[data-box-next]').addEventListener('click', () => show(open + 1));
+$('[data-box-ask]').target = '_blank'; $('[data-box-ask]').rel = 'noopener';
 $('[data-box-close]').addEventListener('click', () => box.close());
 box.addEventListener('close', () => { lenis?.start(); document.documentElement.style.overflow = ''; });
 box.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') show(open - 1); if (e.key === 'ArrowRight') show(open + 1); });
@@ -354,7 +432,7 @@ box.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') show(open - 
     const q = string.getPointAtLength(((i + 0.5) / COUNT) * total);
     const g = make('g', { transform: `translate(${q.x} ${q.y}) rotate(${(i * 47) % 360})` }, svg);
     const f = make('g', { class: 'fl' }, g);
-    f.style.setProperty('--k', i % 12);
+    f.style.setProperty('--k', i % 12); f.style.setProperty('--i', i);
     const petals = [];
     [[11, 21, 9], [8, 13, 8], [5, 6, 6]].forEach(([n, d, r], layer) => {
       for (let k = 0; k < n; k++) {
@@ -373,7 +451,7 @@ box.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') show(open - 
     let t = `Hello${S.name !== 'Studio Name' ? ` ${S.name}` : ''}! `;
     if (name) t += `This is ${name}. `;
     t += joined ? `We are planning: ${joined}` : 'We are planning a function';
-    if (date) t += `, starting ${new Date(`${date}T00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}`;
+    if (date) t += `, starting ${longDate(date)}`;
     if (place) t += `, at ${place}`;
     return `${t}. ${note ? `${note.replace(/[.\s]+$/, '')}. ` : ''}Are you free, and what would it cost?`;
   }
@@ -399,13 +477,14 @@ box.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') show(open - 
     picks.append(b);
   });
   form.addEventListener('input', paint);
-  $('[data-send-wa]').addEventListener('click', () => window.open(wa(text()), '_blank', 'noopener'));
+  $('[data-send-wa]').addEventListener('click', () => { bloom(); window.open(wa(text()), '_blank', 'noopener'); });
 
   /* The enquiry goes to the studio's inbox through Web3Forms (config: formKey). */
   const status = $('[data-status]'), send = $('[data-send]');
   const say = (t, bad) => { status.textContent = t; status.classList.toggle('is-bad', !!bad); };
-  const today = new Date();
-  form.elements.date.min = new Date(today - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  form.elements.date.min = isoToday;
+  const bloom = () => { svg.classList.remove('is-bloom'); svg.getBoundingClientRect(); svg.classList.add('is-bloom'); };
+  svg.addEventListener('animationend', (e) => { if (e.target === beads.at(-1).f) svg.classList.remove('is-bloom'); });
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const v = (k) => form.elements[k].value.trim();
@@ -436,7 +515,7 @@ box.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') show(open - 
       });
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j.success) throw new Error(j.message || j.body?.message || r.status);
-      form.reset(); paint();
+      form.reset(); paint(); bloom();
       say(`Thank you, ${details.Name}. Your enquiry has been sent.`);
     } catch (err) {
       console.warn('Enquiry not sent:', err);

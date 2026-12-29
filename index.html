@@ -28,7 +28,8 @@
     <a href="#anniversary">Anniversaries</a>
     <a href="#album">Album</a>
   </nav>
-  <a class="button" href="#book">Check your date</a>
+  <button class="bar__menu" type="button" data-menu-open aria-haspopup="dialog">Menu</button>
+  <a class="button" href="#book" aria-label="Check your date"><span class="wide-only">Check your date</span><span class="phone-only">Book</span></a>
 </header>
 
 <main id="main">
@@ -41,7 +42,10 @@
       <h1 class="lines"><span class="line"><span data-line style="--i:0">From your haldi</span></span> <span class="line"><span data-line style="--i:1">to your fiftieth</span></span></h1>
       <div class="hero__side">
         <p>Wedding and family photography, from the first pre-wedding walk to the golden anniversary your children plan for you.</p>
-        <a class="button" href="#book">Check your date</a>
+        <form class="when" data-when>
+          <label>Your function date<input type="date" name="date"></label>
+          <button class="button" type="submit">Check your date</button>
+        </form>
       </div>
     </div>
     <p class="hero__inside" data-hero-inside>Every function is a flower. The photographs are the string that keeps them together.</p>
@@ -53,6 +57,7 @@
     <h2 lang="hi" data-r>प्री-वेडिंग</h2>
     <p class="lead" data-r>Pre-wedding. Just the two of you, before the relatives arrive.</p>
     <p data-r>Under the arch of the Rumi Darwaza or hidden in a wall of bamboo. Bring the outfit you love and the place that means something.</p>
+    <p class="ask" data-r><a href="#book" data-ask="prewedding"><svg class="ic" aria-hidden="true"><use href="#wa"/></svg>Ask about a pre-wedding shoot</a></p>
   </div>
   <figure class="pre__a hinge" data-scene="hinge" data-from="58"><img src="img/prewedding-309a7035-l.webp" srcset="img/prewedding-309a7035-s.webp 427w, img/prewedding-309a7035-l.webp 1000w" sizes="(max-width:800px) 92vw, 42vw" width="1000" height="1500" loading="lazy" alt="A couple in a black sari and coral jacket in front of the Rumi Darwaza"></figure>
   <figure class="pre__b hinge" data-scene="hinge" data-from="-52"><img src="img/prewedding-309a7344-l.webp" srcset="img/prewedding-309a7344-s.webp 427w, img/prewedding-309a7344-l.webp 1000w" sizes="(max-width:800px) 60vw, 28vw" width="1000" height="1500" loading="lazy" alt="A couple holding each other among bamboo leaves"></figure>
@@ -75,6 +80,7 @@
     <img src="img/engagement-309a6780-l.webp" data-pos="48% 50%" alt="Petals falling as a couple exchange rings">
   </div>
   <div class="flow__ctl"><button class="button" type="button" data-flow-prev>Previous</button><button class="button" type="button" data-flow-next>Next</button></div>
+  <p class="ask" data-r><a href="#book" data-ask="engagement"><svg class="ic" aria-hidden="true"><use href="#wa"/></svg>Ask about your engagement</a></p>
 </section>
 
 <section class="field meh" id="mehndi">
@@ -82,6 +88,7 @@
   <div class="meh__text">
     <h2 lang="hi" data-r>मेहंदी</h2>
     <p class="lead" data-r>Mehndi. The cone, the dholak, and the aunties who know every song.</p>
+    <p class="ask" data-r><a href="#book" data-ask="mehndi"><svg class="ic" aria-hidden="true"><use href="#wa"/></svg>Ask about your mehndi</a></p>
   </div>
   <figure class="meh__b" data-r><img data-shift="-60" src="img/mehndi-img-9057-l.webp" srcset="img/mehndi-img-9057-s.webp 640w, img/mehndi-img-9057-l.webp 1500w" sizes="(max-width:800px) 92vw, 46vw" width="1500" height="1000" loading="lazy" alt="Women sitting in a circle, clapping and playing the dholak"></figure>
   <figure class="meh__c" data-r><img data-shift="70" src="img/mehndi-img-9081-l.webp" srcset="img/mehndi-img-9081-s.webp 427w, img/mehndi-img-9081-l.webp 1000w" sizes="(max-width:800px) 60vw, 26vw" width="1000" height="1500" loading="lazy" alt="A bride holding out her arm to show her mehndi"></figure>
@@ -92,6 +99,7 @@
     <div class="hal__text" data-hal-text>
       <h2 lang="hi">हल्दी</h2>
       <p class="lead">Haldi. The messiest hour of the week, and the loudest laughs.</p>
+      <p class="ask"><a href="#book" data-ask="haldi"><svg class="ic" aria-hidden="true"><use href="#wa"/></svg>Ask about your haldi</a></p>
     </div>
     <div class="hal__photo" data-hal-photo>
       <img src="img/haldi-0i0a9478-x.webp" srcset="img/haldi-0i0a9478-l.webp 1500w, img/haldi-0i0a9478-x.webp 2100w" sizes="100vw" width="2100" height="1400" loading="lazy" alt="A bride in sunglasses looks up, surrounded by hands full of marigold petals">
@@ -113,12 +121,31 @@
   <div class="bri__text">
     <h2 lang="hi" data-r>दूल्हा दुल्हन</h2>
     <p class="lead" data-r>Bride and groom. Portraits made before the stage and the crowd, with one light and no hurry.</p>
+    <p class="ask" data-r><a href="#book" data-ask="bride"><svg class="ic" aria-hidden="true"><use href="#wa"/></svg>Ask about bridal portraits</a></p>
   </div>
   <figure class="d1" data-depth="26"><img src="img/bride-0b9a0776-l.webp" srcset="img/bride-0b9a0776-s.webp 427w, img/bride-0b9a0776-l.webp 1000w" sizes="(max-width:800px) 92vw, 34vw" width="1000" height="1500" loading="lazy" alt="A bride smiling under her red dupatta"></figure>
   <figure class="d2" data-depth="60"><img src="img/bride-img-2232-l.webp" srcset="img/bride-img-2232-s.webp 427w, img/bride-img-2232-l.webp 1000w" sizes="(max-width:800px) 46vw, 22vw" width="1000" height="1500" loading="lazy" alt="A bride peeking out from behind a door"></figure>
   <figure class="d3" data-depth="-40"><img src="img/bride-0b9a0750-l.webp" srcset="img/bride-0b9a0750-s.webp 640w, img/bride-0b9a0750-l.webp 1500w" sizes="(max-width:800px) 92vw, 46vw" width="1500" height="1000" loading="lazy" alt="A bride adjusting her kaleere beside a mirror"></figure>
   <figure class="d4" data-depth="50"><img src="img/bride-img-0505-l.webp" srcset="img/bride-img-0505-s.webp 427w, img/bride-img-0505-l.webp 1000w" sizes="(max-width:800px) 46vw, 24vw" width="1000" height="1500" loading="lazy" alt="A groom in ivory sherwani seated on marble steps"></figure>
   <figure class="d5" data-depth="-24"><img src="img/bride-079a1153-l.webp" srcset="img/bride-079a1153-s.webp 427w, img/bride-079a1153-l.webp 1000w" sizes="(max-width:800px) 92vw, 32vw" width="1000" height="1500" loading="lazy" alt="A bride and groom looking at each other at night"></figure>
+</section>
+
+<section class="gate" id="gate" data-scene="gate" aria-label="Wedding photographs">
+  <div class="gate__stage">
+    <img class="gate__photo" data-gate-photo src="img/reception-079a4538-l.webp" srcset="img/reception-079a4538-s.webp 640w, img/reception-079a4538-l.webp 1500w, img/reception-079a4538-x.webp 2100w" sizes="100vw" width="2100" height="1400" loading="lazy" alt="A couple holding each other under a white arch covered in roses">
+    <svg class="gate__arch" data-gate-arch viewBox="0 0 400 620" aria-hidden="true">
+      <path class="gate__wall" fill-rule="evenodd" d="M-5000 -5000H5400V5620H-5000ZM20 620V250A44 44 0 0 1 40 176A42 42 0 0 1 80 116A40 40 0 0 1 134 74Q186 62 200 10Q214 62 266 74A40 40 0 0 1 320 116A42 42 0 0 1 360 176A44 44 0 0 1 380 250V620Z"/>
+      <path class="gate__line" pathLength="1" d="M20 620V250A44 44 0 0 1 40 176A42 42 0 0 1 80 116A40 40 0 0 1 134 74Q186 62 200 10Q214 62 266 74A40 40 0 0 1 320 116A42 42 0 0 1 360 176A44 44 0 0 1 380 250V620Z"/>
+      <path class="gate__line gate__line--out" pathLength="1" d="M20 620V250A44 44 0 0 1 40 176A42 42 0 0 1 80 116A40 40 0 0 1 134 74Q186 62 200 10Q214 62 266 74A40 40 0 0 1 320 116A42 42 0 0 1 360 176A44 44 0 0 1 380 250V620Z"/>
+      <g class="gate__beads"><circle cx="40" cy="176" r="4.5"/><circle cx="80" cy="116" r="4.5"/><circle cx="134" cy="74" r="4.5"/><circle cx="266" cy="74" r="4.5"/><circle cx="320" cy="116" r="4.5"/><circle cx="360" cy="176" r="4.5"/></g>
+    </svg>
+    <p class="gate__a" data-gate-a>The doors open once.</p>
+    <p class="gate__b" data-gate-b>We are already inside.</p>
+    <div class="gate__cap" data-gate-cap>
+      <p>Your wedding date can only be booked once.</p>
+      <a class="button" href="#book" data-ask="wedding">Ask if it is free</a>
+    </div>
+  </div>
 </section>
 
 <section class="field wed" id="wedding">
@@ -139,6 +166,7 @@
   <div class="rec__text">
     <h2 lang="hi" data-r>रिसेप्शन</h2>
     <p class="lead" data-r>Reception. Sparklers, the sofa, and every cousin in one frame.</p>
+    <p class="ask" data-r><a href="#book" data-ask="reception"><svg class="ic" aria-hidden="true"><use href="#wa"/></svg>Ask about your reception</a></p>
   </div>
   <figure class="rec__b hinge" data-scene="hinge" data-from="40"><img src="img/reception-0i0a1646-l.webp" srcset="img/reception-0i0a1646-s.webp 427w, img/reception-0i0a1646-l.webp 1000w" sizes="(max-width:800px) 60vw, 30vw" width="1000" height="1500" loading="lazy" alt="A bride in a blush gown beside her husband in a red armchair"></figure>
   <figure class="rec__c" data-r><img data-shift="-40" src="img/reception-0i0a1958-l.webp" srcset="img/reception-0i0a1958-s.webp 640w, img/reception-0i0a1958-l.webp 1500w" sizes="(max-width:800px) 92vw, 58vw" width="1500" height="1000" loading="lazy" alt="Both families standing together on the reception stage"></figure>
@@ -148,6 +176,7 @@
   <div class="bir__text">
     <h2 lang="hi" data-r>जन्मदिन</h2>
     <p class="lead" data-r>Birthdays. The jungle cake, the balloon arch, and everyone leaning in for the first slice.</p>
+    <p class="ask" data-r><a href="#book" data-ask="birthday"><svg class="ic" aria-hidden="true"><use href="#wa"/></svg>Ask about a birthday</a></p>
   </div>
   <div class="strip" data-strip>
     <div class="strip__run">
@@ -166,6 +195,7 @@
   <div class="ann__text">
     <h2 lang="hi" data-r>सालगिरह</h2>
     <p class="lead" data-r>Anniversary. Fifty years on, the garlands come out again.</p>
+    <p class="ask" data-r><a href="#book" data-ask="anniversary"><svg class="ic" aria-hidden="true"><use href="#wa"/></svg>Ask about an anniversary</a></p>
   </div>
   <figure class="ann__b" data-r><img data-shift="50" src="img/anniversary-img-7153-l.webp" srcset="img/anniversary-img-7153-s.webp 427w, img/anniversary-img-7153-l.webp 1000w" sizes="(max-width:800px) 46vw, 28vw" width="1000" height="1500" loading="lazy" alt="An elderly couple laughing as they cut their fiftieth anniversary cake"></figure>
   <figure class="ann__c" data-r><img data-shift="-40" src="img/anniversary-img-8745-l.webp" srcset="img/anniversary-img-8745-s.webp 427w, img/anniversary-img-8745-l.webp 1000w" sizes="(max-width:800px) 46vw, 28vw" width="1000" height="1500" loading="lazy" alt="A couple in garlands celebrating their fifth anniversary"></figure>
@@ -202,6 +232,7 @@
         <button class="button button--big" type="submit" data-send>Send enquiry</button>
         <button class="button button--big button--wa" type="button" data-send-wa><svg class="ic" aria-hidden="true"><use href="#wa"/></svg>Send on WhatsApp</button>
       </div>
+      <p class="ease">Asking is free, and nothing is booked until you say so.</p>
       <p class="status" data-status role="status"></p>
     </div>
   </form>
@@ -218,14 +249,32 @@
 </footer>
 
 <div class="dock" data-dock>
-  <a class="dock__wa" href="#book" data-wa aria-label="Chat with us on WhatsApp"><svg class="ic" aria-hidden="true"><use href="#wa"/></svg></a>
+  <a class="dock__wa" href="#book" data-wa aria-label="Chat with us on WhatsApp"><svg class="ring" viewBox="0 0 68 68" aria-hidden="true"><circle cx="34" cy="34" r="32.5" pathLength="1" data-ring/></svg><svg class="ic" aria-hidden="true"><use href="#wa"/></svg></a>
 </div>
+
+<dialog class="menu" data-menu aria-label="Menu">
+  <button type="button" class="menu__close" data-menu-close>Close</button>
+  <nav aria-label="Sections">
+    <a href="#prewedding" style="--n:0"><span lang="hi">प्री-वेडिंग</span><span>Pre-wedding</span></a>
+    <a href="#engagement" style="--n:1"><span lang="hi">सगाई</span><span>Engagement</span></a>
+    <a href="#mehndi" style="--n:2"><span lang="hi">मेहंदी</span><span>Mehndi</span></a>
+    <a href="#haldi" style="--n:3"><span lang="hi">हल्दी</span><span>Haldi</span></a>
+    <a href="#bride" style="--n:4"><span lang="hi">दूल्हा दुल्हन</span><span>Bride and groom</span></a>
+    <a href="#wedding" style="--n:5"><span lang="hi">जयमाला</span><span>Wedding</span></a>
+    <a href="#reception" style="--n:6"><span lang="hi">रिसेप्शन</span><span>Reception</span></a>
+    <a href="#birthday" style="--n:7"><span lang="hi">जन्मदिन</span><span>Birthday</span></a>
+    <a href="#anniversary" style="--n:8"><span lang="hi">सालगिरह</span><span>Anniversary</span></a>
+    <a href="#album" style="--n:9"><span lang="hi">एल्बम</span><span>Whole album</span></a>
+  </nav>
+  <a class="button menu__book" href="#book">Check your date</a>
+</dialog>
 
 <dialog class="box" data-box aria-label="Photograph">
   <img data-box-img alt="">
   <p data-box-cap></p>
+  <a class="box__ask" href="#book" data-box-ask><svg class="ic" aria-hidden="true"><use href="#wa"/></svg>I want photographs like this</a>
   <button type="button" data-box-prev>Previous</button>
-  <button type="button" data-box-next>Next</button>
+  <button type="button" data-box-next autofocus>Next</button>
   <button type="button" data-box-close>Close</button>
 </dialog>
 
