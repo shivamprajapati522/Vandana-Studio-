@@ -1,0 +1,455 @@
+import Lenis from 'lenis';
+import { createGarland } from './garland.js';
+import { particleField } from './particles.js';
+import PHOTOS from './photos.json';
+import RING from './ring.json';
+
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const span = (p, a, b) => clamp((p - a) / (b - a));
+const soft = (t) => t * t * (3 - 2 * t);
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const phone = matchMedia('(max-width: 800px)');
+const S = Object.assign({ name: 'Studio Name', city: '', whatsapp: '', phone: '', email: '', instagram: '', formKey: '' }, window.STUDIO);
+
+const FUNCTIONS = [
+  ['prewedding', 'Pre-wedding', '#24503f', '#fff'],
+  ['engagement', 'Engagement', '#c4989a', '#1c1214'],
+  ['mehndi', 'Mehndi', '#5d6038', '#fff'],
+  ['haldi', 'Haldi', '#bd9145', '#1c1214'],
+  ['bride', 'Bride and groom', '#6d1525', '#fff'],
+  ['wedding', 'Wedding', '#8c4356', '#fff'],
+  ['reception', 'Reception', '#1f2d4d', '#fff'],
+  ['birthday', 'Birthday', '#8a9fae', '#1c1214'],
+  ['anniversary', 'Anniversary', '#a5694f', '#1c1214'],
+];
+
+/* ---------- studio details ---------- */
+$$('[data-studio=name]').forEach((el) => { el.textContent = S.name; });
+document.title = `${S.name}: wedding and family photography${S.city ? ` in ${S.city}` : ''}`;
+$('[data-foot-city]').textContent = `Wedding and family photography${S.city ? `, ${S.city}` : ''}`;
+const digits = String(S.whatsapp).replace(/\D/g, '');
+const wa = (text) => `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
+[
+  ['WhatsApp', wa('Hello! I would like to ask about photography.')],
+  S.phone && [S.phone, `tel:${S.phone.replace(/[^\d+]/g, '')}`],
+  S.email && [S.email, `mailto:${S.email}`],
+  S.instagram && ['Instagram', `https://instagram.com/${encodeURIComponent(S.instagram)}`],
+].filter(Boolean).forEach(([label, href]) => {
+  const a = document.createElement('a');
+  a.textContent = label; a.href = href;
+  if (href.startsWith('https')) { a.target = '_blank'; a.rel = 'noopener'; }
+  if (label === 'WhatsApp') a.prepend($('.dock__wa .ic').cloneNode(true));
+  $('[data-foot-links]').append(a);
+});
+$$('[data-wa]').forEach((a) => { a.href = wa('Hello! I would like to ask about photography.'); a.target = '_blank'; a.rel = 'noopener'; });
+function fitName() {
+  const el = $('[data-fit]');
+  el.style.fontSize = '100px';
+  const size = (100 * (el.parentElement.clientWidth - 2 * parseFloat(getComputedStyle(el.parentElement).paddingLeft))) / el.offsetWidth;
+  el.style.fontSize = `${Math.min(size, innerWidth * 0.3)}px`;
+}
+fitName();
+document.fonts?.ready.then(fitName);
+
+/* ---------- slow, weighted scrolling ---------- */
+const lenis = reduced ? null : new Lenis({ autoRaf: true, lerp: 0.085, anchors: true });
+
+/* ---------- entrances ---------- */
+const io = new IntersectionObserver((entries) => {
+  let n = 0;
+  for (const e of entries) if (e.isIntersecting) {
+    e.target.style.setProperty('--d', `${n++ * 140}ms`);
+    e.target.classList.add('is-in');
+    io.unobserve(e.target);
+  }
+}, { rootMargin: '0px 0px -8% 0px', threshold: 0 });
+$$('h2[data-r]').forEach((h) => { const s = document.createElement('span'); s.append(...h.childNodes); h.append(s); });
+$$('[data-r]').forEach((el) => io.observe(el));
+
+/* ---------- hero garland ---------- */
+let garland = null;
+async function startGarland() {
+  const canvas = $('[data-garland]');
+  let from = (id) => `tex/${id}.webp`;
+  if (location.protocol === 'file:') {
+    // Opened by double click: browsers block WebGL from reading files, so use the embedded copies.
+    await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'tex/inline.js'; s.onload = ok; s.onerror = no; document.head.append(s); });
+    from = (id) => window.RING_TEX[id];
+  }
+  document.documentElement.classList.add('gl');
+  garland = createGarland(canvas, { sources: RING.map(from), reduced, ground: '#120c0d', wait: reduced || document.documentElement.classList.contains('seen') ? 0 : 1.2, free: () => (heroCopy.offsetTop + $('h1').offsetTop) / canvas.clientHeight });
+  document.fonts?.ready.then(garland.refit);
+  new IntersectionObserver(([e]) => garland.run(e.isIntersecting)).observe(canvas);
+  update();
+}
+
+/* ---------- scroll scenes ---------- */
+const heroCopy = $('[data-hero-copy]'), heroInside = $('[data-hero-inside]');
+const halText = $('[data-hal-text]'), halPhoto = $('[data-hal-photo]'), halCap = $('[data-hal-cap]');
+const petals = particleField($('[data-petals]'), 'petals');
+let rained = false;
+
+// The haldi photograph is pinned while it opens; the row after it scrolls normally.
+const halStage = $('.hal__stage'), halPin = document.createElement('div');
+halPin.className = 'hal__pin';
+halStage.before(halPin);
+halPin.append(halStage);
+
+const scenes = {
+  hero(el, r, vh) {
+    const p = clamp(-r.top / (r.height - vh || 1));
+    garland?.setProgress(p);
+    const out = soft(span(p, 0.04, 0.3)), into = soft(span(p, 0.55, 0.75));
+    heroCopy.style.opacity = 1 - out;
+    heroCopy.style.transform = `translateY(${-out * 60}px)`;
+    heroCopy.style.visibility = out === 1 ? 'hidden' : '';
+    heroInside.style.opacity = into;
+    heroInside.style.transform = `translateY(${(1 - into) * 30}px)`;
+  },
+  hinge(el, r, vh) {
+    const p = soft(span(vh - r.top, vh * 0.02, vh * 0.72));
+    el.firstElementChild.style.transform = `rotateY(${(1 - p) * el.dataset.from}deg) translateY(${(1 - p) * 60}px)`;
+  },
+  rise(el, r, vh) {
+    const p = soft(span(vh - r.top, 0, vh * 0.8));
+    el.firstElementChild.style.transform = `rotateX(${(1 - p) * 38}deg) scale(${0.82 + 0.18 * p})`;
+  },
+  page(el) {
+    const next = el.nextElementSibling;
+    if (!next) return;
+    const c = el.getBoundingClientRect(), n = next.getBoundingClientRect();
+    const p = clamp((c.bottom - n.top) / c.height);
+    el.firstElementChild.style.transform = p ? `rotateX(${p * 16}deg) scale(${1 - p * 0.1})` : '';
+  },
+  haldi(el, _r, vh) {
+    const r = halPin.getBoundingClientRect();
+    const p = clamp(-r.top / (r.height - vh || 1));
+    const out = soft(span(p, 0.1, 0.3)), open = soft(span(p, 0.2, 0.74)), move = soft(span(open, 0, 0.55)), cap = soft(span(p, 0.7, 0.88));
+    halText.style.opacity = 1 - out;
+    halText.style.visibility = out === 1 ? 'hidden' : '';
+    const w = innerWidth, small = phone.matches;
+    const from = small ? Math.min(0.38 * w, 0.24 * vh) : Math.min(0.24 * w, 0.38 * vh), to = Math.hypot(w, vh);
+    const x = (small ? 50 : 74) + ((small ? 0 : -24) * move), y = small ? 70 - 20 * move : 50;
+    halPhoto.style.clipPath = open === 1 ? 'none' : `circle(${from + (to - from) * open * open}px at ${x}% ${y}%)`;
+    // Keep the bride's face inside the small circle, then settle to the full picture.
+    const k = 1 - move;
+    halPhoto.firstElementChild.style.transform = small ? `translateY(${20 * k}%)` : `translateX(${24 * k}%)`;
+    halCap.style.transform = `translateY(${(1 - cap) * 101}%)`;
+    if (p > 0.86 && !rained) { rained = true; throwPetals(); }
+    if (p < 0.4) rained = false;
+  },
+};
+
+let ticking = false, lastY = scrollY;
+const live = $$('[data-scene]'), shifts = $$('[data-shift]'), drifts = $$('[data-drift]'), depths = $$('[data-depth]');
+const bar = $('[data-bar]'), dock = $('[data-dock]'), book = $('#book');
+let mx = 0, my = 0;
+
+function update() {
+  ticking = false;
+  const vh = innerHeight, y = scrollY;
+  bar.classList.toggle('is-solid', y > vh * 1.2);
+  if (Math.abs(y - lastY) > 6) { bar.classList.toggle('is-away', y > lastY && y > vh * 0.4); lastY = y; }
+  const b = book.getBoundingClientRect();
+  dock.classList.toggle('is-on', (!phone.matches || y > vh * 1.6) && b.top > vh * 0.8);
+  if (reduced) return;
+  const seen = (r) => r.bottom > -200 && r.top < vh + 200;
+  for (const el of live) { const r = el.getBoundingClientRect(); if (seen(r)) scenes[el.dataset.scene](el, r, vh); }
+  const amount = phone.matches ? 0.4 : 1;
+  for (const el of shifts) {
+    const r = el.parentElement.getBoundingClientRect();
+    if (seen(r)) el.style.transform = `translateY(${((r.top + r.height / 2) / vh - 0.5) * el.dataset.shift * amount}px)`;
+  }
+  for (const el of drifts) {
+    const r = el.parentElement.getBoundingClientRect();
+    if (seen(r)) el.style.transform = `scale(1.14) translateY(${((r.top + r.height / 2) / vh - 0.5) * -el.dataset.drift}%)`;
+  }
+  for (const el of depths) {
+    const r = el.parentElement.getBoundingClientRect();
+    if (!seen(r)) continue;
+    const d = +el.dataset.depth, k = ((el.offsetTop + el.offsetHeight / 2 + r.top) / vh - 0.5) * amount;
+    el.style.transform = `translate3d(${mx * d * 0.4}px,${clamp(k, -1.2, 1.2) * d * 1.5 + my * d * 0.3}px,${d}px) rotateY(${mx * 5}deg) rotateX(${-my * 4}deg)`;
+  }
+}
+const queue = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
+addEventListener('scroll', queue, { passive: true });
+addEventListener('resize', () => { queue(); fitName(); });
+if (matchMedia('(hover: hover)').matches && !reduced) {
+  $('[data-depth-stage]').addEventListener('pointermove', (e) => { mx = (e.clientX / innerWidth) * 2 - 1; my = (e.clientY / innerHeight) * 2 - 1; queue(); });
+}
+
+/* ---------- haldi: throw marigold ---------- */
+function throwPetals(x, y) {
+  if (reduced) return;
+  const w = innerWidth, h = innerHeight;
+  if (x === undefined) for (let i = 0; i < 9; i++) petals.burst(w * (0.08 + i * 0.105), h * (0.75 + (i % 3) * 0.08), 26);
+  else petals.burst(x, y, 60);
+}
+$('[data-throw]').addEventListener('click', (e) => { e.stopPropagation(); throwPetals(); });
+halPhoto.addEventListener('click', (e) => { const r = halPhoto.getBoundingClientRect(); throwPetals(e.clientX - r.left, e.clientY - r.top); });
+if (reduced) { halPhoto.style.clipPath = 'none'; halText.style.display = 'none'; halCap.style.transform = 'none'; halPin.style.height = 'auto'; }
+
+/* ---------- reception: sparklers ---------- */
+if (!reduced) {
+  const c = $('[data-sparks]'), sparks = particleField(c, 'sparks');
+  new IntersectionObserver(([e]) => sparks.emit(e.isIntersecting ? { x: phone.matches ? 0.02 : 0.205, y: 0.98 } : null), { threshold: 0.25 }).observe(c);
+}
+
+/* ---------- engagement: 3D carousel ---------- */
+{
+  const flow = $('[data-flow]'), cards = $$('img', flow);
+  let at = 0, to = 2, held = null, startTo = 0, raf = 0;
+  cards.forEach((c) => { c.style.objectPosition = c.dataset.pos; c.draggable = false; });
+  const draw = () => {
+    at += (to - at) * (reduced ? 1 : 0.11);
+    const w = cards[0].offsetWidth;
+    cards.forEach((c, i) => {
+      const d = i - at, s = clamp(d, -1, 1), a = Math.abs(d);
+      c.style.transform = `translateX(-50%) translateX(${s * w * 0.72 + (d - s) * w * 0.4}px) translateZ(${-Math.min(a, 1) * w * 0.42 - Math.max(0, a - 1) * 60}px) rotateY(${-s * 46}deg)`;
+      c.style.zIndex = 50 - Math.round(a * 5);
+      c.style.visibility = a > 5 ? 'hidden' : '';
+    });
+    raf = Math.abs(to - at) > 0.001 ? requestAnimationFrame(draw) : 0;
+  };
+  const go = (n) => { to = clamp(n, 0, cards.length - 1); if (!raf) raf = requestAnimationFrame(draw); };
+  flow.addEventListener('pointerdown', (e) => { held = e.clientX; startTo = to; flow.setPointerCapture(e.pointerId); flow.classList.add('is-held'); });
+  flow.addEventListener('pointermove', (e) => { if (held !== null) go(startTo - (e.clientX - held) / (cards[0].offsetWidth * 0.72)); });
+  const drop = () => { if (held === null) return; held = null; flow.classList.remove('is-held'); go(Math.round(to)); };
+  flow.addEventListener('pointerup', drop);
+  flow.addEventListener('pointercancel', drop);
+  flow.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') go(Math.round(to) + 1); if (e.key === 'ArrowLeft') go(Math.round(to) - 1); });
+  const step = (n) => go(Math.round(to) + n < 0 ? cards.length - 1 : (Math.round(to) + n) % cards.length);
+  $('[data-flow-prev]').addEventListener('click', () => step(-1));
+  $('[data-flow-next]').addEventListener('click', () => step(1));
+  new IntersectionObserver(([e], ob) => { if (e.isIntersecting) { go(4); ob.disconnect(); } }, { threshold: 0.35 }).observe(flow);
+  addEventListener('resize', () => { if (!raf) raf = requestAnimationFrame(draw); });
+  draw();
+}
+
+/* ---------- birthday strip: second copy for a seamless loop ---------- */
+{
+  const run = $('.strip__run');
+  if (!reduced) $$('img', run).forEach((i) => { const c = i.cloneNode(); c.alt = ''; c.setAttribute('aria-hidden', 'true'); run.append(c); });
+}
+
+/* ---------- a gold cursor that says what a picture does ---------- */
+if (matchMedia('(hover: hover) and (pointer: fine)').matches && !reduced) {
+  const cur = document.createElement('div'), word = document.createElement('span');
+  cur.className = 'cur'; cur.setAttribute('aria-hidden', 'true'); cur.append(word); document.body.append(cur);
+  document.documentElement.classList.add('has-cur');
+  let tx = 0, ty = 0, x = 0, y = 0, raf = 0, moved = false;
+  const step = () => {
+    x += (tx - x) * 0.2; y += (ty - y) * 0.2;
+    cur.style.transform = `translate3d(${x}px,${y}px,0)`;
+    raf = Math.hypot(tx - x, ty - y) > 0.2 ? requestAnimationFrame(step) : 0;
+  };
+  const sense = (el) => {
+    const t = el?.closest?.('[data-cursor]');
+    if (t && !cur.classList.contains('is-on')) { x = tx; y = ty; }
+    if (t) word.textContent = t.dataset.cursor;
+    cur.classList.toggle('is-on', !!t);
+  };
+  addEventListener('pointermove', (e) => { moved = true; tx = e.clientX; ty = e.clientY; sense(e.target); if (!raf) raf = requestAnimationFrame(step); }, { passive: true });
+  addEventListener('scroll', () => moved && sense(document.elementFromPoint(tx, ty)), { passive: true });
+  document.documentElement.addEventListener('pointerleave', () => cur.classList.remove('is-on'));
+}
+
+/* ---------- album ---------- */
+const NAMES = Object.fromEntries(FUNCTIONS.map(([k, n]) => [k, n]));
+const mixed = [];                                          // "All" deals one photo from each function in turn
+{
+  const piles = FUNCTIONS.map(([k]) => PHOTOS.filter((p) => p.cat === k));
+  for (let i = 0; mixed.length < PHOTOS.length; i++) piles.forEach((q) => q[i] && mixed.push(q[i]));
+}
+const grid = $('[data-grid]'), more = $('[data-more]'), tabs = $('[data-tabs]');
+let current = mixed, shown = 0;
+const PAGE = 16;
+let cols = [], heights = [];
+
+function layout() {
+  const n = phone.matches ? 2 : 4;
+  grid.textContent = '';
+  cols = Array.from({ length: n }, () => { const c = document.createElement('div'); c.className = 'alb__col'; grid.append(c); return c; });
+  heights = cols.map(() => 0);
+}
+function deal(count) {
+  current.slice(shown, shown + count).forEach((p, i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'shot'; b.dataset.cursor = 'View';
+    b.style.aspectRatio = `${p.w}/${p.h}`;
+    b.style.setProperty('--n', i);
+    const at = shown + i;
+    b.setAttribute('aria-label', `Open ${NAMES[p.cat].toLowerCase()} photograph ${at + 1}`);
+    const img = new Image(p.w, p.h);
+    img.loading = 'lazy'; img.decoding = 'async'; img.alt = ''; img.src = `img/${p.id}-s.webp`;
+    b.append(img);
+    b.addEventListener('click', () => openBox(at));
+    const k = heights.indexOf(Math.min(...heights));
+    heights[k] += p.h / p.w;
+    cols[k].append(b);
+  });
+  shown = Math.min(current.length, shown + count);
+  more.hidden = shown >= current.length;
+}
+function choose(cat) {
+  $$('button', tabs).forEach((b) => b.setAttribute('aria-pressed', b.dataset.cat === cat));
+  current = cat === 'all' ? mixed : PHOTOS.filter((p) => p.cat === cat);
+  shown = 0; layout(); deal(PAGE);
+}
+[['all', 'All'], ...FUNCTIONS].forEach(([k, n]) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.dataset.cat = k; b.textContent = n;
+  b.addEventListener('click', () => (document.startViewTransition && !reduced ? document.startViewTransition(() => choose(k)) : choose(k)));
+  tabs.append(b);
+});
+choose('all');
+more.addEventListener('click', () => deal(PAGE));
+phone.addEventListener('change', () => { const n = shown; shown = 0; layout(); deal(n); });
+if (matchMedia('(hover: hover)').matches && !reduced) {
+  grid.addEventListener('pointermove', (e) => {
+    const b = e.target.closest('.shot');
+    if (!b) return;
+    const r = b.getBoundingClientRect();
+    b.style.setProperty('--ry', `${((e.clientX - r.left) / r.width - 0.5) * 12}deg`);
+    b.style.setProperty('--rx', `${((e.clientY - r.top) / r.height - 0.5) * -10}deg`);
+  });
+  grid.addEventListener('pointerout', (e) => { const b = e.target.closest('.shot'); if (b && !b.contains(e.relatedTarget)) { b.style.removeProperty('--rx'); b.style.removeProperty('--ry'); } });
+}
+
+/* ---------- lightbox ---------- */
+const box = $('[data-box]'), boxImg = $('[data-box-img]'), boxCap = $('[data-box-cap]');
+let open = 0;
+function show(i) {
+  open = (i + current.length) % current.length;
+  const p = current[open];
+  const img = boxImg.cloneNode();
+  img.src = `img/${p.id}-l.webp`; img.alt = `${NAMES[p.cat]} photograph`;
+  $('img', box).replaceWith(img);
+  boxCap.textContent = `${NAMES[p.cat]}, ${open + 1} of ${current.length}`;
+  new Image().src = `img/${current[(open + 1) % current.length].id}-l.webp`;
+}
+function openBox(i) { show(i); lenis?.stop(); box.showModal(); document.documentElement.style.overflow = 'hidden'; }
+$('[data-box-prev]').addEventListener('click', () => show(open - 1));
+$('[data-box-next]').addEventListener('click', () => show(open + 1));
+$('[data-box-close]').addEventListener('click', () => box.close());
+box.addEventListener('close', () => { lenis?.start(); document.documentElement.style.overflow = ''; });
+box.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') show(open - 1); if (e.key === 'ArrowRight') show(open + 1); });
+{
+  let x = null;
+  box.addEventListener('pointerdown', (e) => { x = e.target.closest('button') ? null : e.clientX; });
+  box.addEventListener('pointerup', (e) => { if (x !== null && Math.abs(e.clientX - x) > 45) show(open + (e.clientX < x ? 1 : -1)); x = null; });
+}
+
+/* ---------- booking: the garland that fills up ---------- */
+{
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = $('[data-mala]'), picks = $('[data-picks]'), form = $('[data-form]'), msg = $('[data-msg]');
+  const chosen = new Set();
+  const make = (t, a, to) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); to.append(e); return e; };
+  const string = make('path', { d: 'M-20 -10 C 190 650, 1250 650, 1460 -10' }, svg);
+  const total = string.getTotalLength(), COUNT = 45;
+  const beads = Array.from({ length: COUNT }, (_, i) => {
+    const q = string.getPointAtLength(((i + 0.5) / COUNT) * total);
+    const g = make('g', { transform: `translate(${q.x} ${q.y}) rotate(${(i * 47) % 360})` }, svg);
+    const f = make('g', { class: 'fl' }, g);
+    f.style.setProperty('--k', i % 12);
+    const petals = [];
+    [[11, 21, 9], [8, 13, 8], [5, 6, 6]].forEach(([n, d, r], layer) => {
+      for (let k = 0; k < n; k++) {
+        const a = (k / n) * Math.PI * 2 + layer * 0.4;
+        petals.push([layer, make('circle', { cx: Math.cos(a) * d, cy: Math.sin(a) * d, r }, f)]);
+      }
+    });
+    return { f, petals };
+  });
+  const shade = (hex, k) => { const n = parseInt(hex.slice(1), 16); return `rgb(${[16, 8, 0].map((s) => Math.round(k > 0 ? ((n >> s) & 255) + (255 - ((n >> s) & 255)) * k : ((n >> s) & 255) * (1 + k))).join()})`; };
+
+  function text() {
+    const d = new FormData(form), name = d.get('name').trim(), place = d.get('place').trim(), date = d.get('date'), note = d.get('note').trim();
+    const list = FUNCTIONS.filter(([k]) => chosen.has(k)).map(([, n]) => n.toLowerCase());
+    const joined = list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list.at(-1)}` : list[0];
+    let t = `Hello${S.name !== 'Studio Name' ? ` ${S.name}` : ''}! `;
+    if (name) t += `This is ${name}. `;
+    t += joined ? `We are planning: ${joined}` : 'We are planning a function';
+    if (date) t += `, starting ${new Date(`${date}T00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}`;
+    if (place) t += `, at ${place}`;
+    return `${t}. ${note ? `${note.replace(/[.\s]+$/, '')}. ` : ''}Are you free, and what would it cost?`;
+  }
+  function paint() {
+    const list = FUNCTIONS.filter(([k]) => chosen.has(k));
+    beads.forEach((b, i) => {
+      const f = list[Math.floor((i / COUNT) * list.length)];
+      b.f.classList.toggle('on', !!f);
+      if (f) b.petals.forEach(([layer, c]) => c.setAttribute('fill', shade(f[2], [-0.14, 0.08, 0.3][layer])));
+    });
+    msg.textContent = text();
+  }
+  FUNCTIONS.forEach(([k, n, c, ci]) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'pick'; b.textContent = n;
+    b.style.setProperty('--c', c); b.style.setProperty('--ci', ci);
+    b.setAttribute('aria-pressed', 'false');
+    b.addEventListener('click', () => {
+      if (!chosen.delete(k)) chosen.add(k);
+      b.setAttribute('aria-pressed', chosen.has(k));
+      paint();
+    });
+    picks.append(b);
+  });
+  form.addEventListener('input', paint);
+  $('[data-send-wa]').addEventListener('click', () => window.open(wa(text()), '_blank', 'noopener'));
+
+  /* The enquiry goes to the studio's inbox through Web3Forms (config: formKey). */
+  const status = $('[data-status]'), send = $('[data-send]');
+  const say = (t, bad) => { status.textContent = t; status.classList.toggle('is-bad', !!bad); };
+  const today = new Date();
+  form.elements.date.min = new Date(today - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const v = (k) => form.elements[k].value.trim();
+    const details = {
+      Name: v('name'), Phone: v('phone'), Email: v('email'),
+      Functions: FUNCTIONS.filter(([k]) => chosen.has(k)).map(([, n]) => n).join(', '),
+      'First function date': v('date') && v('date').split('-').reverse().join('-'),
+      'City or venue': v('place'), Message: v('note'),
+    };
+    for (const k in details) if (!details[k]) delete details[k];
+    const subject = `Photography enquiry from ${details.Name}`;
+    if (!S.formKey) {
+      if (!S.email) { window.open(wa(text()), '_blank', 'noopener'); return; }
+      const body = Object.entries(details).map(([k, x]) => `${k}: ${x}`).join('\n');
+      location.href = `mailto:${S.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      say('Your email app should open with everything filled in. Press send there, or use WhatsApp instead.');
+      return;
+    }
+    if (send.disabled) return;
+    send.disabled = true; send.textContent = 'Sending…'; say('');
+    try {
+      const { Email, ...rest } = details;
+      const r = await fetch('https://api.web3forms.com/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ access_key: S.formKey, subject, from_name: `${S.name} website`, ...(Email && { email: Email }), ...rest, botcheck: form.elements.botcheck.checked }),
+        signal: AbortSignal.timeout(20000),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.success) throw new Error(j.message || j.body?.message || r.status);
+      form.reset(); paint();
+      say(`Thank you, ${details.Name}. Your enquiry has been sent.`);
+    } catch (err) {
+      console.warn('Enquiry not sent:', err);
+      say('That did not go through. Your details are still here, so please try again or send them on WhatsApp.', true);
+    } finally {
+      send.disabled = false; send.textContent = 'Send enquiry';
+    }
+  });
+  // Start with a common wedding set so the garland is never bare.
+  ['haldi', 'mehndi', 'wedding', 'reception'].forEach((k) => { chosen.add(k); picks.children[FUNCTIONS.findIndex((f) => f[0] === k)].setAttribute('aria-pressed', 'true'); });
+  msg.textContent = text();
+  new IntersectionObserver(([e], ob) => { if (e.isIntersecting) { paint(); ob.disconnect(); } }, { threshold: 0.2 }).observe(svg);
+}
+
+update();
+startGarland().catch((err) => { console.warn('3D garland unavailable:', err); document.documentElement.classList.remove('gl'); });
