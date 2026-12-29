@@ -7,10 +7,10 @@
 :root{
   --noir:#120c0d; --ink:#1c1214; --pearl:#efebe8; --shell:#e0d8d4; --gold:#cbae7c; --gold-2:#e2cba1;
   --bordeaux:#380d17; --emerald:#11241d; --olive:#20231a; --bronze:#2c1b10; --plum:#1d1015; --navy:#0f1726; --rosewood:#46272b;
-  --display:Cormorant,"Tiro Hindi",serif; --text:Jost,system-ui,sans-serif;
+  --display:Cormorant,"Tiro Hindi",serif; --text:Jost,"Tiro Hindi",system-ui,sans-serif;
   --m:clamp(1.25rem,3.4vw,3.25rem); --gap:clamp(1rem,2.2vw,2.25rem);
   --body:clamp(1.0625rem,1rem + .25vw,1.1875rem); --lead:clamp(1.5rem,1.2rem + 1.25vw,2.375rem);
-  --h1:clamp(3rem,min(7.9vw,14.6svh),9.25rem); --h2:clamp(4rem,13.4vw,13.5rem);
+  --h1:clamp(3rem,min(7.9vw,14.6svh),9.25rem); --h2:clamp(3.8rem,9.4vw,10.5rem);
   --out:cubic-bezier(.16,1,.3,1); --inout:cubic-bezier(.76,0,.24,1); --w:1050ms;
 }
 *,*::before,*::after{box-sizing:border-box}
@@ -24,7 +24,7 @@ a{color:inherit}
 h1,h2{font-family:var(--display);font-weight:300;text-wrap:balance}
 h1{font-size:var(--h1);line-height:.92;letter-spacing:-.025em}
 h2{font-size:clamp(2.9rem,7.6vw,7.75rem);line-height:1;letter-spacing:-.025em}
-h2[lang=hi]{font-size:var(--h2);line-height:1.3;letter-spacing:0;font-weight:400;color:var(--gold)}
+h2.fn{font-size:var(--h2);line-height:.98;color:var(--gold)}
 .lead{font-family:var(--display);font-size:var(--lead);line-height:1.22;max-width:27ch;text-wrap:pretty}
 :focus-visible{outline:2px solid currentColor;outline-offset:4px}
 ::selection{background:var(--gold);color:var(--noir)}
@@ -93,14 +93,14 @@ h2[lang=hi]{font-size:var(--h2);line-height:1.3;letter-spacing:0;font-weight:400
 .flow img{position:absolute;left:50%;top:0;height:100%;width:auto;aspect-ratio:4/5;object-fit:cover;pointer-events:none;will-change:transform}
 .flow__ctl{display:flex;gap:.75rem;justify-content:center;margin-top:2rem}
 .eng .button{background:var(--ink);color:var(--pearl);--fill:var(--gold);--on:var(--noir)}
-.eng h2[lang=hi],.bir h2[lang=hi]{color:var(--bordeaux)}
+.eng h2.fn,.bir h2.fn{color:var(--bordeaux)}
 
 /* mehndi */
 .meh{background:var(--olive);display:grid;grid-template-columns:repeat(12,1fr);gap:var(--gap);padding-top:0}
 .meh__a{grid-column:1/9;margin-left:calc(var(--m)*-1);aspect-ratio:3/2}
 .meh__a img{width:100%;height:100%;object-fit:cover}
 .meh__text{grid-column:9/13;align-self:end}
-.meh__text h2{font-size:clamp(4.25rem,9.5vw,10rem)}
+.meh__text h2{font-size:clamp(3.6rem,8.8vw,9.5rem)}
 .meh__b{grid-column:6/13;grid-row:2;align-self:end}
 .meh__c{grid-column:2/5;grid-row:2;align-self:start}
 
@@ -110,7 +110,7 @@ h2[lang=hi]{font-size:var(--h2);line-height:1.3;letter-spacing:0;font-weight:400
 .hal[data-scene]::before{content:none}
 .js .hal__pin{height:240vh}
 .hal__text{position:absolute;left:var(--m);top:50%;transform:translateY(-50%);width:44%}
-.hal__text h2{font-size:clamp(5.5rem,20vw,20rem)}
+.hal__text h2{font-size:clamp(5rem,16vw,17rem)}
 .hal__photo{position:absolute;inset:0;clip-path:circle(min(24vw,38vh) at 74% 50%)}
 .hal__photo img{width:100%;height:100%;object-fit:cover;object-position:50% 50%}
 .hal__photo canvas,.rec__a canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -129,7 +129,7 @@ h2[lang=hi]{font-size:var(--h2);line-height:1.3;letter-spacing:0;font-weight:400
 .d3{grid-column:1/8;grid-row:3;align-self:end}
 .d4{grid-column:4/7;grid-row:2;margin-top:9vw}
 .d5{grid-column:9/13;grid-row:3;margin-top:-12vw}
-.bri__text h2{line-height:1.12;padding-bottom:.22em}
+.bri__text h2{font-size:clamp(3.4rem,7.8vw,8.75rem)}
 
 /* wedding pages */
 .wed{background:var(--plum);padding-bottom:0}
@@ -162,7 +162,7 @@ h2[lang=hi]{font-size:var(--h2);line-height:1.3;letter-spacing:0;font-weight:400
 .ann__a{grid-column:1/-1;perspective:1500px}
 .ann__a img{width:100%;height:min(88vh,60vw);object-fit:cover;object-position:50% 30%;transform-origin:50% 100%}
 .ann__text{grid-column:1/7;align-self:center}
-.ann__text h2{font-size:clamp(4rem,10.4vw,12rem)}
+.ann__text h2{font-size:clamp(3.4rem,8.6vw,9.5rem)}
 .ann__b{grid-column:7/10}.ann__c{grid-column:10/13;margin-top:9vw}
 .ann__b img,.ann__c img{width:100%}
 
@@ -241,8 +241,8 @@ h2[lang=hi]{font-size:var(--h2);line-height:1.3;letter-spacing:0;font-weight:400
 .menu::backdrop{background:none}
 .menu__close{align-self:flex-end;background:none;border:0;color:inherit;font:400 1.0625rem/1 var(--text);min-height:46px;padding:0 .25rem;cursor:pointer}
 .menu nav{display:grid;flex:1;align-content:space-evenly}
+.menu nav a>span{font:400 clamp(1.6rem,4.4svh,2.5rem)/1.3 var(--display)}
 .menu nav a{display:flex;align-items:baseline;justify-content:space-between;gap:1rem;text-decoration:none;padding:.2rem 0}
-.menu [lang=hi]{font:400 clamp(1.6rem,4.6svh,2.6rem)/1.35 "Tiro Hindi",serif;color:var(--gold)}
 .menu__book{text-align:center}
 .ease{margin-top:-.4rem}
 .dock__wa{position:relative}
@@ -297,8 +297,8 @@ h2[lang=hi]{font-size:var(--h2);line-height:1.3;letter-spacing:0;font-weight:400
   .js .lead[data-r]{opacity:1;transform:none}
   .js .lead[data-r] .w{display:inline-block;opacity:0;transform:translateY(.7em);transition:opacity 1100ms var(--out),transform 1300ms var(--out);transition-delay:calc(var(--d,0ms) + var(--k)*42ms)}
   .js .lead[data-r].is-in .w{opacity:1;transform:none}
-  .js h2[lang=hi]>span{display:block;padding:.3em .06em;margin:-.3em -.06em;color:transparent;background:linear-gradient(105deg,var(--foil,var(--gold)) 42%,var(--shine,#fff6df) 50%,var(--foil,var(--gold)) 58%) 100% 0/320% 100%;-webkit-background-clip:text;background-clip:text}
-  .js h2[lang=hi].is-in>span{animation:foil 2600ms 700ms cubic-bezier(.45,0,.2,1) forwards}
+  .js h2.fn>span{display:block;padding:.3em .06em;margin:-.3em -.06em;color:transparent;background:linear-gradient(105deg,var(--foil,var(--gold)) 42%,var(--shine,#fff6df) 50%,var(--foil,var(--gold)) 58%) 100% 0/320% 100%;-webkit-background-clip:text;background-clip:text}
+  .js h2.fn.is-in>span{animation:foil 2600ms 700ms cubic-bezier(.45,0,.2,1) forwards}
   .eng h2,.bir h2{--foil:var(--bordeaux);--shine:#c9878f}
   .js .foot__name i{transform:translateY(60%);opacity:0;transition:transform 1500ms var(--out),opacity 1100ms var(--out);transition-delay:calc(var(--k)*55ms)}
   .js .foot__name.is-in i{transform:none;opacity:1}
@@ -335,7 +335,7 @@ h2[lang=hi]{font-size:var(--h2);line-height:1.3;letter-spacing:0;font-weight:400
   .bar__name{font-size:clamp(1.15rem,5.4vw,1.5rem);white-space:nowrap}
   .bar{gap:.75rem;padding-block:.7rem}
   h1{font-size:clamp(2.6rem,13.6vw,5.6rem)}
-  h2[lang=hi]{font-size:clamp(4rem,21vw,9rem)}
+  h2.fn{font-size:clamp(3rem,16.5vw,8rem)}
   .hero__copy{display:grid;gap:1rem}
   .hero__side{max-width:none;margin:0}
   .hero__still{width:100%}
@@ -349,11 +349,11 @@ h2[lang=hi]{font-size:var(--h2);line-height:1.3;letter-spacing:0;font-weight:400
   .meh{grid-template-columns:repeat(6,1fr);row-gap:2rem}
   .meh__a{grid-column:1/-1;margin-right:calc(var(--m)*-1);aspect-ratio:1}
   .meh__a img{object-position:38% 50%}
-  .meh__text{grid-column:1/-1}.meh__text h2{font-size:clamp(4rem,21vw,9rem)}
+  .meh__text{grid-column:1/-1}.meh__text h2{font-size:clamp(3rem,16.5vw,8rem)}
   .meh__b{grid-column:1/-1;grid-row:auto}
   .meh__c{grid-column:3/7;grid-row:auto}
   .hal__text{top:12svh;transform:none;width:auto;right:var(--m)}
-  .hal__text h2{font-size:min(34vw,20svh)}
+  .hal__text h2{font-size:min(27vw,16svh)}
   .hal__photo{clip-path:circle(min(38vw,24svh) at 50% 70%)}
   .hal__cap{display:grid;gap:.9rem;padding-bottom:1.5rem}.hal__cap .button{margin:0;justify-self:start}
   .hal__row{grid-template-columns:1fr 1fr}
@@ -374,7 +374,7 @@ h2[lang=hi]{font-size:var(--h2);line-height:1.3;letter-spacing:0;font-weight:400
   .rec__b{grid-column:2/7;grid-row:auto}
   .bir__text{align-items:flex-start;text-align:left}
   .strip img{height:52svh}
-  .ann{grid-template-columns:repeat(2,1fr)}.ann__text h2{font-size:clamp(4rem,21vw,9rem)}
+  .ann{grid-template-columns:repeat(2,1fr)}.ann__text h2{font-size:clamp(3rem,16.5vw,8rem)}
   .ann__a{margin:0 calc(var(--m)*-1)}.ann__a img{height:92vw;object-position:52% 40%}
   .ann__text{grid-column:1/-1}.ann__b{grid-column:1}.ann__c{grid-column:2}
   .alb__grid{grid-template-columns:repeat(2,1fr);gap:.6rem}.alb__col{gap:.6rem}
@@ -406,6 +406,38 @@ h2[lang=hi]{font-size:var(--h2);line-height:1.3;letter-spacing:0;font-weight:400
 .bar .button{flex:none}
 @media(min-width:801px) and (max-width:1200px) and (min-height:521px){
   h1{font-size:min(6.6vw,14.6svh)}
-  .bar__links{gap:1.25rem;margin-right:0}.bar .button{flex:none;padding-inline:1.2em}
   .when input{width:7.6rem}.when .button{padding-inline:1.5em}
 }
+
+/* every function in the header */
+.bar__links{gap:clamp(.7rem,calc(2.4vw - 1.15rem),1.9rem);margin-right:.5rem;font-size:clamp(.9375rem,1.12vw,1.0625rem);line-height:1.25;text-align:center}
+.bar__links a{white-space:nowrap;padding:.3rem 0}
+h2 .hi{display:block;font-size:.4em;line-height:1.5;letter-spacing:0;color:var(--gold)}
+.book h2 .hi{color:var(--bordeaux)}
+h2.fn .hi{font-size:max(.3em,1.35rem);margin-top:.45em;line-height:1.6;color:inherit}
+h2.fn+.lead{margin-top:.6rem}
+@media(min-width:901px) and (max-width:1239px) and (min-height:521px){
+  .bar{flex-wrap:wrap;row-gap:.5rem;padding-block:.8rem}
+  .bar__links{order:3;width:100%;justify-content:space-between;margin:0}
+}
+@media(max-width:900px),(max-height:520px){
+  .bar__links{display:none}
+  .bar__menu{display:block;background:none;border:0;color:inherit;font:400 1.0625rem/1 var(--text);min-height:46px;padding:0 .6rem;cursor:pointer}
+}
+.menu nav a>span{white-space:nowrap}
+@media(max-width:800px){
+  .picks>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}
+  .pick{min-height:56px;padding:.7em .3em;line-height:1.3;font-size:1rem}
+}
+
+/* small phones: nothing may be wider than the screen */
+@media(max-width:800px){
+  .book__form,.hero__copy{grid-template-columns:minmax(0,1fr)}
+  .book__fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .when label,.when input,.book__fields label,.book__fields input{min-width:0}
+}
+@media(max-width:380px){
+  .when{gap:.7rem}.when .button{padding-inline:.95em}
+  .when input{font-size:1rem}
+}
+@media(max-width:345px){.pick{font-size:.9rem}}

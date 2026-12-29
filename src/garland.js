@@ -76,7 +76,7 @@ function frameGeometry(b = 0.045) {
 const ease = (t) => 1 - Math.pow(1 - MathUtils.clamp(t, 0, 1), 3);
 const smooth = (t) => { t = MathUtils.clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 
-export function createGarland(canvas, { sources, reduced, ground, wait = 0, free = () => 0.7 }) {
+export function createGarland(canvas, { sources, reduced, ground, wait = 0, free = () => 0.7, head = () => 78 }) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   const scene = new Scene();
   scene.fog = new Fog(new Color(ground), 11, 28);
@@ -202,7 +202,7 @@ export function createGarland(canvas, { sources, reduced, ground, wait = 0, free
   const v = new Vector3(), X = new Vector3(1, 0, 0);
   const at = (y, z) => (1 - v.set(0, y, z).applyAxisAngle(X, 0.1).project(camera).y) / 2;
   function fit() {
-    const from = 78 / h, to = free() - 0.025;
+    const from = head() / h, to = free() - 0.025;
     camera.clearViewOffset();
     for (far = camera.aspect < 0.9 ? 14 : 12.4; far < 30; far += 0.3) {
       camera.position.set(0, 1.5, far);

@@ -106,7 +106,7 @@ async function startGarland() {
     from = (id) => window.RING_TEX[id];
   }
   document.documentElement.classList.add('gl');
-  garland = createGarland(canvas, { sources: RING.map(from), reduced, ground: '#120c0d', wait: reduced || document.documentElement.classList.contains('seen') ? 0 : 1.2, free: () => (heroCopy.offsetTop + Math.min($('h1').offsetTop, $('.hero__side').offsetTop)) / canvas.clientHeight });
+  garland = createGarland(canvas, { sources: RING.map(from), reduced, ground: '#120c0d', wait: reduced || document.documentElement.classList.contains('seen') ? 0 : 1.2, head: () => $('[data-bar]').offsetHeight - 6, free: () => (heroCopy.offsetTop + Math.min($('h1').offsetTop, $('.hero__side').offsetTop)) / canvas.clientHeight });
   document.fonts?.ready.then(garland.refit);
   new IntersectionObserver(([e]) => garland.run(e.isIntersecting)).observe(canvas);
   update();
@@ -383,7 +383,7 @@ if (matchMedia('(hover: hover)').matches && !reduced) {
   $('[data-menu-close]').addEventListener('click', shut);
   $$('a', menu).forEach((a) => a.addEventListener('click', () => { shut(); lenis?.start(); }));
   menu.addEventListener('close', () => lenis?.start());
-  matchMedia('(min-width: 801px)').addEventListener('change', (e) => { if (e.matches && menu.open) shut(); });
+  matchMedia('(min-width: 901px) and (min-height: 521px)').addEventListener('change', (e) => { if (e.matches && menu.open) shut(); });
 }
 
 /* ---------- buttons lean towards the pointer ---------- */
