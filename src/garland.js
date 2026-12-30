@@ -73,10 +73,9 @@ function frameGeometry(b = 0.045) {
   }));
 }
 
-const ease = (t) => 1 - Math.pow(1 - MathUtils.clamp(t, 0, 1), 3);
 const smooth = (t) => { t = MathUtils.clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 
-export function createGarland(canvas, { sources, reduced, ground, wait = 0, free = () => 0.7, head = () => 78 }) {
+export function createGarland(canvas, { sources, reduced, ground, lite = false, onReady = () => {}, free = () => 0.7, head = () => 78 }) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   const scene = new Scene();
   scene.fog = new Fog(new Color(ground), 11, 28);
@@ -86,9 +85,14 @@ export function createGarland(canvas, { sources, reduced, ground, wait = 0, free
   sun.position.set(4, 8, 7);
   scene.add(sun);
 
-  const pmrem = new PMREMGenerator(renderer);
-  const gold = new MeshStandardMaterial({ color: '#d9b778', metalness: 1, roughness: 0.24, envMap: pmrem.fromScene(new RoomEnvironment(), 0.03).texture, envMapIntensity: 1.25, side: DoubleSide });
-  pmrem.dispose();
+  // Real reflections on the gold cost a lot at start-up, so phones get a simpler gold.
+  let gold;
+  if (lite) gold = new MeshStandardMaterial({ color: '#c9a25e', metalness: 0.15, roughness: 0.42, side: DoubleSide });
+  else {
+    const pmrem = new PMREMGenerator(renderer);
+    gold = new MeshStandardMaterial({ color: '#d9b778', metalness: 1, roughness: 0.24, envMap: pmrem.fromScene(new RoomEnvironment(), 0.03).texture, envMapIntensity: 1.25, side: DoubleSide });
+    pmrem.dispose();
+  }
 
   const tilt = new Group(), ring = new Group();
   tilt.add(ring);
@@ -96,6 +100,7 @@ export function createGarland(canvas, { sources, reduced, ground, wait = 0, free
 
   // Photographs, both faces printed.
   const N = sources.length;
+  let waiting = N;
   const outside = photoGeometry(false), inside = photoGeometry(true), frame3d = frameGeometry();
   const photos = sources.map((src, i) => {
     const holder = new Group(), pivot = new Group();
@@ -111,7 +116,9 @@ export function createGarland(canvas, { sources, reduced, ground, wait = 0, free
     pivot.add(new Mesh(outside, front), new Mesh(inside, back), new Mesh(frame3d, gold));
     pivot.visible = false;
     const img = new Image();
-    img.onload = () => { tex.image = img; tex.needsUpdate = true; pivot.visible = true; pivot.userData.at = clock; };
+    const got = () => { if (--waiting === 0) ready(); };
+    img.onload = () => { tex.image = img; tex.needsUpdate = true; renderer.initTexture(tex); pivot.visible = true; got(); };
+    img.onerror = got;
     img.src = src;
     ring.add(holder);
     return pivot;
@@ -160,7 +167,7 @@ export function createGarland(canvas, { sources, reduced, ground, wait = 0, free
   scene.add(motes);
 
   // Loose petals in the air.
-  const LOOSE = reduced ? 0 : 54;
+  const LOOSE = reduced ? 0 : lite ? 30 : 54;
   const petals = new InstancedMesh(petalGeometry(0.15, 0.2, 6), new MeshStandardMaterial({ side: DoubleSide, roughness: 0.8 }), Math.max(1, LOOSE));
   petals.count = LOOSE;
   petals.frustumCulled = false;
@@ -170,7 +177,7 @@ export function createGarland(canvas, { sources, reduced, ground, wait = 0, free
   });
   scene.add(petals);
 
-  let clock = -wait, last = 0, raf = 0, running = false;
+  let clock = 0, last = 0, raf = 0, running = false, wanted = false, isReady = false;
   let spin = 0, speed = reduced ? 0 : 0.075, drag = 0, progress = 0, eased = 0;
   let px = 0, py = 0, cx = 0, cy = 0, w = 1, h = 1;
 
@@ -234,17 +241,15 @@ export function createGarland(canvas, { sources, reduced, ground, wait = 0, free
     cx += (px - cx) * Math.min(1, dt * 3);
     cy += (py - cy) * Math.min(1, dt * 3);
     drag *= Math.pow(0.12, dt);
-    spin += (speed + drag) * dt;
+    const wake = smooth(clock / 2.5);                      // it starts as a still picture, then begins to turn
+    spin += (speed * wake + drag) * dt;
     ring.rotation.y = spin + eased * 1.5;
     tilt.rotation.x = 0.1 * (1 - eased);
     tilt.rotation.z = -0.045 * (1 - eased);
 
-    flowers.count = reduced ? spots.length : Math.floor(spots.length * smooth(clock / 3.2));
     photos.forEach((p, i) => {
       if (!p.visible) return;
-      const t = reduced ? 1 : ease((clock - Math.max(p.userData.at, 0.3 + i * 0.13)) / 1.9);
-      p.scale.setScalar(Math.max(0.001, t));
-      p.rotation.x = (1 - t) * -1.3 + (reduced ? 0 : Math.sin(clock * 0.9 + i * 1.3) * 0.025);
+      p.rotation.x = reduced ? 0 : wake * Math.sin(clock * 0.9 + i * 1.3) * 0.025;
       p.rotation.z = MathUtils.clamp(-drag * 0.12, -0.3, 0.3);
     });
     for (let i = 0; i < LOOSE; i++) {
@@ -254,12 +259,11 @@ export function createGarland(canvas, { sources, reduced, ground, wait = 0, free
       o.position.set(a.x + Math.sin(clock * a.w + a.r) * 0.4, a.y, a.z);
       o.rotation.set(clock * a.w + a.r, a.r, clock * a.w * 0.7);
       // Fade out petals that drift right up to the lens.
-      o.scale.setScalar(MathUtils.clamp((o.position.distanceTo(camera.position) - 3) / 2, 0, 1) * MathUtils.lerp(MathUtils.clamp((a.y + 1.5) / 1.2, 0, 1), 1, smooth(eased * 2)));
+      o.scale.setScalar(wake * MathUtils.clamp((o.position.distanceTo(camera.position) - 3) / 2, 0, 1) * MathUtils.lerp(MathUtils.clamp((a.y + 1.5) / 1.2, 0, 1), 1, smooth(eased * 2)));
       o.updateMatrix();
       petals.setMatrixAt(i, o.matrix);
     }
     petals.instanceMatrix.needsUpdate = true;
-    pearls.count = reduced ? beads.length : Math.floor(beads.length * smooth((clock - 0.6) / 3.2));
     motes.rotation.y = clock * 0.018; motes.position.y = Math.sin(clock * 0.16) * 0.5;
     place();
     renderer.render(scene, camera);
@@ -288,14 +292,26 @@ export function createGarland(canvas, { sources, reduced, ground, wait = 0, free
 
   new ResizeObserver(resize).observe(canvas);
   resize();
+  function run(on) {
+    wanted = on;
+    if (!isReady) return;
+    if (on === running) return;
+    running = on;
+    cancelAnimationFrame(raf);
+    if (on) { last = performance.now(); raf = requestAnimationFrame(frame); }
+  }
+  // Nothing is drawn until every photograph and shader is ready, so the first turn is smooth.
+  async function ready() {
+    try { await renderer.compileAsync(scene, camera); } catch { /* compiles on first draw instead */ }
+    place();
+    renderer.render(scene, camera);
+    isReady = true;
+    onReady();
+    run(wanted);
+  }
   return {
     setProgress(p) { progress = p; },
     refit: resize,
-    run(on) {
-      if (on === running) return;
-      running = on;
-      cancelAnimationFrame(raf);
-      if (on) { last = performance.now(); raf = requestAnimationFrame(frame); }
-    },
+    run,
   };
 }

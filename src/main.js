@@ -1,5 +1,4 @@
 import Lenis from 'lenis';
-import { createGarland } from './garland.js';
 import { particleField } from './particles.js';
 import PHOTOS from './photos.json';
 import RING from './ring.json';
@@ -44,6 +43,10 @@ const wa = (text) => `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
   $('[data-foot-links]').append(a);
 });
 $$('[data-wa]').forEach((a) => { a.href = wa('Hello! I would like to ask about photography.'); a.target = '_blank'; a.rel = 'noopener'; });
+if (S.phone) {
+  $$('[data-call]').forEach((a) => { a.href = `tel:${S.phone.replace(/[^\d+]/g, '')}`; a.textContent = `Call ${S.phone}`; a.hidden = false; });
+  $('[data-call-row]').hidden = false;
+}
 function fitName() {
   const el = $('[data-fit]');
   el.style.fontSize = '100px';
@@ -97,25 +100,46 @@ $$('[data-r], .hal h2').forEach((el) => io.observe(el));
 
 /* ---------- hero garland ---------- */
 let garland = null;
+const load = (src) => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.append(s); });
 async function startGarland() {
-  const canvas = $('[data-garland]');
-  let from = (id) => `tex/${id}.webp`;
+  // On data saver or a very slow line the still garland stays, and nothing more is downloaded.
+  const net = navigator.connection;
+  if (net?.saveData || /2g/.test(net?.effectiveType || '')) return;
+  const canvas = $('[data-garland]'), lite = phone.matches || matchMedia('(pointer: coarse)').matches;
+  let from = (id) => `tex/${lite ? 's/' : ''}${id}.webp`;
+  await load('garland.js?v=5');
   if (location.protocol === 'file:') {
     // Opened by double click: browsers block WebGL from reading files, so use the embedded copies.
-    await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'tex/inline.js'; s.onload = ok; s.onerror = no; document.head.append(s); });
+    await load('tex/inline.js');
     from = (id) => window.RING_TEX[id];
   }
-  document.documentElement.classList.add('gl');
-  garland = createGarland(canvas, { sources: RING.map(from), reduced, ground: '#120c0d', wait: reduced || document.documentElement.classList.contains('seen') ? 0 : 1.2, head: () => $('[data-bar]').offsetHeight - 6, free: () => (heroCopy.offsetTop + Math.min($('h1').offsetTop, $('.hero__side').offsetTop)) / canvas.clientHeight });
-  document.fonts?.ready.then(garland.refit);
+  garland = window.createGarland(canvas, { sources: RING.map(from), reduced, lite, ground: '#120c0d', onReady: () => document.documentElement.classList.add('gl'), head: () => $('[data-bar]').offsetHeight - 6, free: () => (heroCopy.offsetTop + Math.min($('h1').offsetTop, $('.hero__side').offsetTop)) / canvas.clientHeight });
   new IntersectionObserver(([e]) => garland.run(e.isIntersecting)).observe(canvas);
   update();
 }
+addEventListener('resize', () => { window.placeStill?.(); sizeHal(); });
+document.fonts?.ready.then(() => { window.placeStill?.(); sizeHal(); queue(); garland?.refit(); });
+
+/* ---------- photographs that move sideways load when their section is near ---------- */
+$$('.flow, .strip').forEach((el) => new IntersectionObserver(([e]) => {
+  if (e.isIntersecting) $$('img', el).forEach((i) => { i.loading = 'eager'; });
+  el.classList.toggle('is-near', e.isIntersecting);
+}, { rootMargin: '900px 0px' }).observe(el));
 
 /* ---------- scroll scenes ---------- */
 const heroCopy = $('[data-hero-copy]'), heroInside = $('[data-hero-inside]');
 const halText = $('[data-hal-text]'), halPhoto = $('[data-hal-photo]'), halCap = $('[data-hal-cap]');
-const gateArch = $('[data-gate-arch]'), gatePhoto = $('[data-gate-photo]'), gateA = $('[data-gate-a]'), gateB = $('[data-gate-b]'), gateCap = $('[data-gate-cap]');
+// Phones: the round photograph takes exactly the room left under the words, with the bride's face in its middle.
+const hal = { r: 0, y: 70, shift: 0 };
+function sizeHal() {
+  const vh = innerHeight, top = halText.offsetTop + halText.offsetHeight + 24;
+  hal.r = Math.max(60, Math.min(0.38 * innerWidth, (vh - top - 20) / 2));
+  const mid = top + Math.max(hal.r, (vh - top - 20) * 0.45);
+  hal.y = (mid / vh) * 100;
+  hal.shift = mid - 0.5 * halPhoto.firstElementChild.offsetHeight;
+}
+sizeHal();
+const gateArch = $('[data-gate-arch]'), gatePhoto = $('[data-gate-photo]'), gateA = $('[data-gate-a]'), gateB = $('[data-gate-b]');
 const ringLine = $('[data-ring]');
 const petals = particleField($('[data-petals]'), 'petals');
 let rained = false;
@@ -145,16 +169,14 @@ const scenes = {
     const p = soft(span(vh - r.top, 0, vh * 0.8));
     el.firstElementChild.style.transform = `rotateX(${(1 - p) * 38}deg) scale(${0.82 + 0.18 * p})`;
   },
-  page(el) {
-    const next = el.nextElementSibling;
-    if (!next) return;
-    const c = el.getBoundingClientRect(), n = next.getBoundingClientRect();
+  page(el, c, _vh, n) {
+    if (!n) return;
     const p = clamp((c.bottom - n.top) / c.height);
     el.firstElementChild.style.transform = p ? `rotateX(${p * 16}deg) scale(${1 - p * 0.1})` : '';
   },
   gate(el, r, vh) {
     const p = clamp(-r.top / (r.height - vh || 1)), near = span(vh - r.top, vh * 0.35, vh * 1.15);
-    const go = span(p, 0.1, 0.84), away = soft(span(p, 0.06, 0.34)), cap = soft(span(p, 0.82, 0.96));
+    const go = span(p, 0.1, 0.84), away = soft(span(p, 0.06, 0.34));
     gateArch.style.setProperty('--draw', 1 - soft(near));
     gateArch.style.transform = `translate(-50%,-50%) scale(${1 + 11 * go * go * go})`;
     gateArch.style.visibility = go === 1 ? 'hidden' : '';
@@ -163,22 +185,20 @@ const scenes = {
     gateA.style.opacity = gateB.style.opacity = (1 - away) * soft(near);
     gateA.style.transform = small ? `translateY(${-away * 60}px)` : `translate(${-away * 90}px,-50%)`;
     gateB.style.transform = small ? `translateY(${away * 60}px)` : `translate(${away * 90}px,-50%)`;
-    gateCap.style.transform = `translateY(${(1 - cap) * 101}%)`;
   },
-  haldi(el, _r, vh) {
-    const r = halPin.getBoundingClientRect();
+  haldi(el, _r, vh, r) {
     const p = clamp(-r.top / (r.height - vh || 1));
-    const out = soft(span(p, 0.1, 0.3)), open = soft(span(p, 0.2, 0.74)), move = soft(span(open, 0, 0.55)), cap = soft(span(p, 0.7, 0.88));
+    const out = soft(span(p, 0.03, 0.17)), open = soft(span(p, 0.15, 0.74)), move = soft(span(open, 0, 0.55));
     halText.style.opacity = 1 - out;
     halText.style.visibility = out === 1 ? 'hidden' : '';
     const w = innerWidth, small = phone.matches;
-    const from = small ? Math.min(0.38 * w, 0.24 * vh) : Math.min(0.24 * w, 0.38 * vh), to = Math.hypot(w, vh);
-    const x = (small ? 50 : 74) + ((small ? 0 : -24) * move), y = small ? 70 - 20 * move : 50;
+    const from = small ? hal.r : Math.min(0.24 * w, 0.38 * vh), to = Math.hypot(w, vh);
+    const x = (small ? 50 : 74) + ((small ? 0 : -24) * move), y = small ? hal.y + (50 - hal.y) * move : 50;
     halPhoto.style.clipPath = open === 1 ? 'none' : `circle(${from + (to - from) * open * open}px at ${x}% ${y}%)`;
     // Keep the bride's face inside the small circle, then settle to the full picture.
     const k = 1 - move;
-    halPhoto.firstElementChild.style.transform = small ? `translateY(${20 * k}%)` : `translateX(${24 * k}%)`;
-    halCap.style.transform = `translateY(${(1 - cap) * 101}%)`;
+    halPhoto.firstElementChild.style.transform = small ? `translateY(${hal.shift * k}px)` : `translateX(${24 * k}%)`;
+    halCap.style.opacity = soft(span(open, 0.45, 0.8));            // its words stay out of the small circle
     if (p > 0.86 && !rained) { rained = true; throwPetals(); }
     if (p < 0.4) rained = false;
   },
@@ -189,32 +209,42 @@ const live = $$('[data-scene]'), shifts = $$('[data-shift]'), drifts = $$('[data
 const bar = $('[data-bar]'), dock = $('[data-dock]'), book = $('#book');
 let mx = 0, my = 0;
 
+// Everything is measured first and moved afterwards, so the browser lays the page out once per frame.
 function update() {
   ticking = false;
-  const vh = innerHeight, y = scrollY;
+  const vh = innerHeight, y = scrollY, small = phone.matches;
+  const bookTop = book.getBoundingClientRect().top, full = document.documentElement.scrollHeight - vh || 1;
+  const seen = (r) => r.bottom > -200 && r.top < vh + 200;
+  const moves = [];
+  if (!reduced) {
+    const amount = small ? 0.4 : 1;
+    for (const el of live) {
+      const r = el.getBoundingClientRect(), scene = el.dataset.scene;
+      if (!seen(r)) continue;
+      const other = scene === 'page' ? el.nextElementSibling?.getBoundingClientRect() : scene === 'haldi' ? halPin.getBoundingClientRect() : null;
+      moves.push(() => scenes[scene](el, r, vh, other));
+    }
+    const middle = (r) => (r.top + r.height / 2) / vh - 0.5;
+    for (const el of shifts) {
+      const r = el.parentElement.getBoundingClientRect();
+      if (seen(r)) moves.push(() => { el.style.transform = `translateY(${middle(r) * el.dataset.shift * amount}px)`; });
+    }
+    for (const el of drifts) {
+      const r = el.parentElement.getBoundingClientRect();
+      if (seen(r)) moves.push(() => { el.style.transform = `scale(1.14) translateY(${middle(r) * -el.dataset.drift}%)`; });
+    }
+    for (const el of depths) {
+      const r = el.parentElement.getBoundingClientRect();
+      if (!seen(r)) continue;
+      const d = +el.dataset.depth, k = ((el.offsetTop + el.offsetHeight / 2 + r.top) / vh - 0.5) * amount;
+      moves.push(() => { el.style.transform = `translate3d(${mx * d * 0.4}px,${clamp(k, -1.2, 1.2) * d * 1.5 + my * d * 0.3}px,${d}px) rotateY(${mx * 5}deg) rotateX(${-my * 4}deg)`; });
+    }
+  }
   bar.classList.toggle('is-solid', y > vh * 1.2);
   if (Math.abs(y - lastY) > 6) { bar.classList.toggle('is-away', y > lastY && y > vh * 0.4); lastY = y; }
-  const b = book.getBoundingClientRect();
-  dock.classList.toggle('is-on', (!phone.matches || y > vh * 1.6) && b.top > vh * 0.8);
-  ringLine.style.strokeDashoffset = 1 - clamp(y / (document.documentElement.scrollHeight - vh || 1));
-  if (reduced) return;
-  const seen = (r) => r.bottom > -200 && r.top < vh + 200;
-  for (const el of live) { const r = el.getBoundingClientRect(); if (seen(r)) scenes[el.dataset.scene](el, r, vh); }
-  const amount = phone.matches ? 0.4 : 1;
-  for (const el of shifts) {
-    const r = el.parentElement.getBoundingClientRect();
-    if (seen(r)) el.style.transform = `translateY(${((r.top + r.height / 2) / vh - 0.5) * el.dataset.shift * amount}px)`;
-  }
-  for (const el of drifts) {
-    const r = el.parentElement.getBoundingClientRect();
-    if (seen(r)) el.style.transform = `scale(1.14) translateY(${((r.top + r.height / 2) / vh - 0.5) * -el.dataset.drift}%)`;
-  }
-  for (const el of depths) {
-    const r = el.parentElement.getBoundingClientRect();
-    if (!seen(r)) continue;
-    const d = +el.dataset.depth, k = ((el.offsetTop + el.offsetHeight / 2 + r.top) / vh - 0.5) * amount;
-    el.style.transform = `translate3d(${mx * d * 0.4}px,${clamp(k, -1.2, 1.2) * d * 1.5 + my * d * 0.3}px,${d}px) rotateY(${mx * 5}deg) rotateX(${-my * 4}deg)`;
-  }
+  dock.classList.toggle('is-on', (!small || y > vh * 1.6) && bookTop > vh * 0.8);
+  ringLine.style.strokeDashoffset = 1 - clamp(y / full);
+  for (const move of moves) move();
 }
 const queue = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
 addEventListener('scroll', queue, { passive: true });
@@ -232,7 +262,7 @@ function throwPetals(x, y) {
 }
 $('[data-throw]').addEventListener('click', (e) => { e.stopPropagation(); throwPetals(); });
 halPhoto.addEventListener('click', (e) => { const r = halPhoto.getBoundingClientRect(); throwPetals(e.clientX - r.left, e.clientY - r.top); });
-if (reduced) { halPhoto.style.clipPath = 'none'; halText.style.display = 'none'; halCap.style.transform = 'none'; halPin.style.height = 'auto'; }
+if (reduced) { halPhoto.style.clipPath = 'none'; halText.style.display = 'none'; halPin.style.height = 'auto'; }
 
 /* ---------- reception: sparklers ---------- */
 if (!reduced) {
@@ -428,7 +458,8 @@ box.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') show(open - 
   const make = (t, a, to) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); to.append(e); return e; };
   const string = make('path', { d: 'M-20 -10 C 190 650, 1250 650, 1460 -10' }, svg);
   const total = string.getTotalLength(), COUNT = 45;
-  const beads = Array.from({ length: COUNT }, (_, i) => {
+  let beads = null;
+  const plait = () => beads ??= Array.from({ length: COUNT }, (_, i) => {   // over a thousand petals, made only when needed
     const q = string.getPointAtLength(((i + 0.5) / COUNT) * total);
     const g = make('g', { transform: `translate(${q.x} ${q.y}) rotate(${(i * 47) % 360})` }, svg);
     const f = make('g', { class: 'fl' }, g);
@@ -457,7 +488,7 @@ box.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') show(open - 
   }
   function paint() {
     const list = FUNCTIONS.filter(([k]) => chosen.has(k));
-    beads.forEach((b, i) => {
+    plait().forEach((b, i) => {
       const f = list[Math.floor((i / COUNT) * list.length)];
       b.f.classList.toggle('on', !!f);
       if (f) b.petals.forEach(([layer, c]) => c.setAttribute('fill', shade(f[2], [-0.14, 0.08, 0.3][layer])));
@@ -527,8 +558,14 @@ box.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') show(open - 
   // Start with a common wedding set so the garland is never bare.
   ['haldi', 'mehndi', 'wedding', 'reception'].forEach((k) => { chosen.add(k); picks.children[FUNCTIONS.findIndex((f) => f[0] === k)].setAttribute('aria-pressed', 'true'); });
   msg.textContent = text();
+  new IntersectionObserver(([e], ob) => { if (e.isIntersecting) { plait(); ob.disconnect(); } }, { rootMargin: '1200px 0px' }).observe(svg);
   new IntersectionObserver(([e], ob) => { if (e.isIntersecting) { paint(); ob.disconnect(); } }, { threshold: 0.2 }).observe(svg);
 }
 
 update();
-startGarland().catch((err) => { console.warn('3D garland unavailable:', err); document.documentElement.classList.remove('gl'); });
+// The 3D code waits until the page itself has loaded and the phone has a free moment.
+{
+  const begin = () => startGarland().catch((err) => { console.warn('3D garland unavailable:', err); document.documentElement.classList.remove('gl'); });
+  const soon = () => ('requestIdleCallback' in window ? requestIdleCallback(begin, { timeout: 1500 }) : setTimeout(begin, 300));
+  if (document.readyState === 'complete') soon(); else addEventListener('load', soon);
+}

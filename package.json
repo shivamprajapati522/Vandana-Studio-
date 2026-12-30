@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild src/main.js --bundle --minify --format=iife --target=es2022 --outfile=app.js"
+    "build": "esbuild src/main.js --bundle --minify --format=iife --target=es2020 --outfile=app.js && esbuild src/garland-entry.js --bundle --minify --format=iife --target=es2020 --outfile=garland.js"
   },
   "dependencies": {
     "@fontsource/cormorant": "^6.0.1",

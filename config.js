@@ -3,7 +3,7 @@ window.STUDIO = {
   name: "Vandana Studio",                  // studio ka naam
   city: "Lucknow",                         // shehar
   whatsapp: "916387649969",                // 91 ke saath, bina + ke
-  phone: "",                               // Example: "+91 98765 43210"
+  phone: "+91 85749 95154",                // call karne ka number
   email: "thevandanastudio@gmail.com",
   instagram: "",                           // sirf username, bina @ ke
 
